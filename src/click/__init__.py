@@ -124,3 +124,6 @@ def __getattr__(name: str) -> object:
         return importlib.metadata.version("click")
 
     raise AttributeError(name)
+
+
+# --- Gray full-file fallback: blocks that could not be matched ---

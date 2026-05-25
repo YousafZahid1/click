@@ -633,3 +633,9 @@ def _expand_args(
             out.extend(matches)
 
     return out
+
+
+# --- Gray full-file fallback: blocks that could not be matched ---
+
+
+# --- Gray full-file fallback: blocks that could not be matched ---

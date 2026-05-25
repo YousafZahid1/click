@@ -860,34 +860,7 @@ def launch(url: str, wait: bool = False, locate: bool = False) -> int:
 _getchar: t.Callable[[bool], str] | None = None
 
 
-def getchar(echo: bool = False) -> str:
-    """Fetches a single character from the terminal and returns it.  This
-    will always return a unicode character and under certain rare
-    circumstances this might return more than one character.  The
-    situations which more than one character is returned is when for
-    whatever reason multiple characters end up in the terminal buffer or
-    standard input was not actually a terminal.
 
-    Note that this will always read from the terminal, even if something
-    is piped into the standard input.
-
-    Note for Windows: in rare cases when typing non-ASCII characters, this
-    function might wait for a second character and then return both at once.
-    This is because certain Unicode characters look like special-key markers.
-
-    .. versionadded:: 2.0
-
-    :param echo: if set to `True`, the character read will also show up on
-                 the terminal.  The default is to not show it.
-    """
-    global _getchar
-
-    if _getchar is None:
-        from ._termui_impl import getchar as f
-
-        _getchar = f
-
-    return _getchar(echo)
 
 
 def raw_terminal() -> AbstractContextManager[int]:
@@ -897,21 +870,6 @@ def raw_terminal() -> AbstractContextManager[int]:
 
 
 def pause(info: str | None = None, err: bool = False) -> None:
-    """This command stops execution and waits for the user to press any
-    key to continue.  This is similar to the Windows batch "pause"
-    command.  If the program is not run through a terminal, this command
-    will instead do nothing.
-
-    .. versionadded:: 2.0
-
-    .. versionadded:: 4.0
-       Added the `err` parameter.
-
-    :param info: The message to print before pausing. Defaults to
-        ``"Press any key to continue..."``.
-    :param err: if set to message goes to ``stderr`` instead of
-                ``stdout``, the same as with echo.
-    """
     if not isatty(sys.stdin) or not isatty(sys.stdout):
         return
 
@@ -922,7 +880,8 @@ def pause(info: str | None = None, err: bool = False) -> None:
         if info:
             echo(info, nl=False, err=err)
         try:
-            getchar()
+            from ._termui_impl import getchar as f
+            f(echo=False)
         except (KeyboardInterrupt, EOFError):
             pass
     finally:

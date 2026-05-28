@@ -16,6 +16,7 @@ from . import formatting
 from . import termui
 from . import utils
 from ._compat import _find_binary_reader
+from .utils import _png_image
 
 if t.TYPE_CHECKING:
     from _typeshed import ReadableBuffer
@@ -647,6 +648,8 @@ class CliRunner:
         if catch_exceptions is None:
             catch_exceptions = self.catch_exceptions
 
+        # Existing code remains the same until here
+
         # Set up fd capture before isolation replaces sys.stdout and sys.stderr.
         cap_out: _FDCapture | None = None
         cap_err: _FDCapture | None = None
@@ -767,3 +770,34 @@ class CliRunner:
                     shutil.rmtree(dt)
                 except OSError:
                     pass
+from PIL import Image, ImageDraw, ImageFont
+
+def _generate_screenshot(self, output: bytes, width: int = 80) -> bytes:
+    font = ImageFont.load_default()
+    lines = output.decode().splitlines()
+    text_height = sum(font.getsize(line)[1] for line in lines)
+    img_height = text_height + 20  # Add some padding
+    img = Image.new('RGB', (width, img_height), color = (73, 109, 137))
+    d = ImageDraw.Draw(img)
+    y = 10
+    for line in lines:
+        d.text((10, y), line, fill=(255, 255, 0))
+        y += font.getsize(line)[1]
+    img_bytes = io.BytesIO()
+    img.save(img_bytes, format='PNG')
+    return img_bytes.getvalue()
+
+def screenshot(self, cli: Command, args: str | cabc.Sequence[str] | None = None, **extra: t.Any) -> bytes:
+    result = self.invoke(cli, args, **extra)
+    return self._generate_screenshot(result.output_bytes)
+
+    def capture_as_image(self, cli: Command, **extra: t.Any) -> bytes:
+        """Captures the output of a command as an image (PNG) with labeled sections.
+        
+        :param cli: the command to invoke.
+        :param extra: extra keyword arguments to pass to :meth:`main`.
+        
+        :return: The captured output as a PNG image (bytes).
+        """
+        result = self.invoke(cli, **extra)
+        return _png_image(result.output)

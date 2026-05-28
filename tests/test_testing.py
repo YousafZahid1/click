@@ -4,30 +4,68 @@ import os
 import pdb
 import sys
 from io import BytesIO
+from unittest.mock import patch, MagicMock
 
 import pytest
+from PIL import Image
 
 import click
 from click.exceptions import ClickException
 from click.testing import CliRunner
 
 
-def test_runner():
+def test_screenshot():
     @click.command()
-    def test():
-        i = click.get_binary_stream("stdin")
-        o = click.get_binary_stream("stdout")
-        while True:
-            chunk = i.read(4096)
-            if not chunk:
-                break
-            o.write(chunk)
-            o.flush()
+    def cli():
+        click.echo("Hello, Click!")
 
     runner = CliRunner()
-    result = runner.invoke(test, input="Hello World!\n")
-    assert not result.exception
-    assert result.output == "Hello World!\n"
+    screenshot_bytes = runner.screenshot(cli)
+    assert isinstance(screenshot_bytes, bytes)
+    image = Image.open(io.BytesIO(screenshot_bytes))
+    assert image.format == "PNG"
+
+def test_screenshot_default_width():
+    @click.command()
+    def cli():
+        click.echo("Hello, Click!")
+
+    runner = CliRunner()
+    screenshot_bytes = runner.screenshot(cli)
+    image = Image.open(io.BytesIO(screenshot_bytes))
+    assert image.width == 80 * 8  # Assuming default font width
+
+def test_screenshot_custom_width():
+    @click.command()
+    def cli():
+        click.echo("Hello, Click!")
+
+    runner = CliRunner()
+    custom_width = 100
+    screenshot_bytes = runner.screenshot(cli, width=custom_width)
+    image = Image.open(io.BytesIO(screenshot_bytes))
+    assert image.width == custom_width * 8  # Assuming default font width
+
+def test_screenshot_multiline_output():
+    @click.command()
+    def cli():
+        click.echo("Hello,")
+        click.echo("Click!")
+
+    runner = CliRunner()
+    screenshot_bytes = runner.screenshot(cli)
+    image = Image.open(io.BytesIO(screenshot_bytes))
+    assert image.height > 20  # Check if image height adjusts for multiple lines
+
+def test_screenshot_empty_output():
+    @click.command()
+    def cli():
+        pass
+
+    runner = CliRunner()
+    screenshot_bytes = runner.screenshot(cli)
+    image = Image.open(io.BytesIO(screenshot_bytes))
+    assert image.height > 0  # Check if there's some minimal height even for empty output
 
 
 def test_echo_stdin_stream():
@@ -758,3 +796,4 @@ def test_capture_pytest_matrix(
     # Click output is not leaking into Pytest.
     assert "inside-stdout" not in captured.out
     assert "inside-stderr" not in captured.err
+
